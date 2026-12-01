@@ -276,6 +276,7 @@ with lib;
 
     command = ''
       export TZDIR=${pkgs.tzdata}/share/zoneinfo
+      export LOCALE_ARCHIVE=${pkgs.glibcLocales}/lib/locale/locale-archive
       bash "$1"
     '';
 
