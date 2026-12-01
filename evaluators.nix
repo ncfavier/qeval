@@ -399,7 +399,7 @@ with lib;
   haskell = lib.makeOverridable ({ packages ? _: [], init ? "" }: {
     name = "haskell";
     aliases = [ "hask" "hs" "h" ];
-    mem = 200;
+    mem = 400;
     storeDrives.ghc = [ (haskellPackages.ghcWithPackages packages) ];
 
     preCommand = ''
