@@ -507,4 +507,30 @@ with lib;
       `r```````.s.u.c.c.e.s.si
     '';
   };
+
+  zig = {
+    name = "zig";
+    mem = 500;
+    storeDrives.zig = [ zig ];
+
+    preCommand = ''
+      > empty.zig
+      zig build-exe empty.zig > /dev/null 2>&1 || true
+      rm empty.zig
+    '';
+
+    command = ''
+      (
+        echo 'const std = @import("std");'
+        cat "$1"
+      ) > "$1.zig"
+      zig run --color off "$1.zig"
+    '';
+
+    testInput = ''
+      pub fn main(init: std.process.Init) !void {
+        try std.Io.File.stdout().writeStreamingAll(init.io, "success\n");
+      }
+    '';
+  };
 }
