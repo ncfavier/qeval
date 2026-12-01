@@ -8,9 +8,5 @@ import <nixpkgs> {
 
       inherit (self.nur.repos.tilpner.pkgs) kernelConfig;
     })
-
-    (import "${builtins.fetchTarball {
-      url = "https://github.com/mozilla/nixpkgs-mozilla/archive/master.tar.gz";
-    }}/rust-overlay.nix")
   ];
 }

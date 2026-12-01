@@ -288,7 +288,9 @@ rec {
       self = stdenv.mkDerivation {
         inherit name aliases;
 
-        src = (writeShellScriptBin "run" ''
+        dontUnpack = true;
+
+        src = (writeShellScript "${name}-run" ''
           set -e
           PATH=${makeBinPath [ coreutils ]}
           job=$(mktemp -d)
@@ -312,7 +314,7 @@ rec {
         installPhase = ''
           mkdir -p $out/bin $out/desc
           for n in $name $aliases; do
-            ln -s $src/bin/run "$out/bin/$n"
+            ln -s $src "$out/bin/$n"
           done
 
           ln -s ${description} "$out/desc/$name"
@@ -335,7 +337,7 @@ rec {
 
         buildCommand = ''
           (
-            echo '${self.src}/bin/run {'
+            echo '${self.src} {'
             echo '  signal, ptrace,'
             echo '  /dev/{kvm,null,random,urandom,tty}' wr,
             echo '  /tmp/**' wr,

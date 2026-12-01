@@ -34,11 +34,7 @@ with lib;
       aliases = [ "rs" ];
       mem = 400;
       storeDrives.rust = [
-        (rustChannelOf {
-          channel = "nightly";
-          date = "2023-02-03";
-          sha256 = "sha256-wyY7CPWUP2plqWKcFT8NCeWpSQelGsTbIwq+CCsN4JE=";
-        }).rust
+        rustc
         gcc
       ];
 
@@ -132,7 +128,7 @@ with lib;
 
   cpp = {
     name = "cpp";
-    mem = 100;
+    mem = 200;
     storeDrives.gcc = [ gcc ];
 
     command = ''
@@ -423,7 +419,7 @@ with lib;
   ocaml = {
     name = "ocaml";
     mem = 100;
-    storeDrives.ocaml = [ ocaml-ng.ocamlPackages_5_0.ocaml ];
+    storeDrives.ocaml = [ ocaml ];
 
     preCommand = ''
       ocaml -e 42
@@ -470,6 +466,7 @@ with lib;
       cat > /etc/nix/nix.conf << EOF
       experimental-features = nix-command flakes ca-derivations recursive-nix
       sandbox = false
+      filter-syscalls = false
       build-users-group =
       start-id = 0
       substituters =
