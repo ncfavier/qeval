@@ -333,7 +333,7 @@ rec {
 
         closureItems = [
           self self.src run'
-          bashInteractive glibcLocales
+          bashInteractive glibcLocalesUtf8
         ];
 
         buildCommand = ''
