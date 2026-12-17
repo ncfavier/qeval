@@ -202,6 +202,7 @@ rec {
     echo "127.0.0.1 localhost" > /etc/hosts
     echo "root:x:0:0:root:/:/bin/sh" > /etc/passwd
     echo "root:x:0:" > /etc/group
+    export LANG=C.UTF-8
     ${optionalString dumbTerminal ''
     ln -s ${terminfo} /etc/terminfo
     export TERM=dumb NO_COLOR=1
