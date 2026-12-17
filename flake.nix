@@ -18,8 +18,9 @@
         })
       ];
     };
+    inherit (pkgs) lib;
   in rec {
-    legacyPackages = pkgs.callPackage self {};
+    legacyPackages = lib.callPackageWith (removeAttrs pkgs [ "qemu" ]) self {};
     packages = legacyPackages.evaluators // rec {
       inherit (legacyPackages) all;
       default = all;

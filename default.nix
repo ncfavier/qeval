@@ -2,22 +2,10 @@
 , baseKernelPackages ? pkgs.linuxPackages # tested up to 6.1
 , extraKernelConfig ? {}
 , qemu ? pkgs.qemu.override {
-    guestAgentSupport = false;
-    numaSupport = false;
-    alsaSupport = false;
-    pulseSupport = false;
-    jackSupport = false;
-    sdlSupport = false;
-    gtkSupport = false;
-    vncSupport = false;
-    smartcardSupport = false;
-    spiceSupport = false;
-    ncursesSupport = false;
-    libiscsiSupport = false;
-    tpmSupport = false;
-
-    hostCpuOnly = true;
-    seccompSupport = true;
+    minimal = true;
+    enableBlobs = true; # for BIOS
+    seccompSupport = true; # for -sandbox
+    hostCpuOnly = true; # note that this doesn't require KVM
   }
 , suspensionUseCompression ? true # set to false if you favour speed at the expense of size
 , enableKVM ? true
