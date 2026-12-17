@@ -27,7 +27,10 @@
 , editEvaluators ? x: x
 }:
 
-with pkgs;
+let
+  inherit (pkgs)
+    lib stdenv writeText writeScript writeShellScript writeShellScriptBin runCommand symlinkJoin;
+in
 with lib;
 
 rec {
@@ -126,29 +129,29 @@ rec {
     PARAVIRT_SPINLOCKS = true;
   } // extraKernelConfig;
 
-  kernel = linuxKernel.manualConfig rec {
+  kernel = pkgs.linuxKernel.manualConfig rec {
     inherit lib stdenv;
     inherit (baseKernelPackages.kernel) version src;
     modDirVersion = concatStringsSep "." (take 3 (splitVersion version ++ [ "0" "0" ]));
-    configfile = kernelConfig.override { linux = baseKernelPackages.kernel; } { config = kconfig; };
+    configfile = pkgs.kernelConfig.override { linux = baseKernelPackages.kernel; } { config = kconfig; };
     allowImportFromDerivation = false; # not needed
   };
 
   initrdUtils = runCommand "initrd-utils"
-    { buildInputs = [ nukeReferences ];
+    { buildInputs = with pkgs; [ nukeReferences ];
       allowedReferences = [ "out" ]; # prevent accidents like glibc being included in the initrd
     }
     ''
       mkdir -p $out/bin $out/lib
 
       # Copy what we need from Glibc.
-      cp -p ${glibc}/lib/ld-linux*.so.? $out/lib
-      cp -p ${glibc}/lib/libc.so.* $out/lib
-      cp -p ${glibc}/lib/libm.so.* $out/lib
-      cp -p ${glibc}/lib/libresolv.so.* $out/lib
+      cp -p ${pkgs.glibc}/lib/ld-linux*.so.? $out/lib
+      cp -p ${pkgs.glibc}/lib/libc.so.* $out/lib
+      cp -p ${pkgs.glibc}/lib/libm.so.* $out/lib
+      cp -p ${pkgs.glibc}/lib/libresolv.so.* $out/lib
 
       # Copy BusyBox.
-      cp -pd ${busybox}/bin/* $out/bin
+      cp -pd ${pkgs.busybox}/bin/* $out/bin
 
       # Run patchelf to make the programs refer to the copied libraries.
       for i in $out/bin/* $out/lib/*; do if ! test -L $i; then nuke-refs $i; fi; done
@@ -161,7 +164,7 @@ rec {
       done
     '';
 
-  terminfo = runCommand "terminfo" { nativeBuildInputs = [ ncurses ]; } ''
+  terminfo = runCommand "terminfo" { nativeBuildInputs = with pkgs; [ ncurses ]; } ''
     tic -s -o "$out" ${builtins.toFile "dumb.terminfo" ''
       dumb|dumb terminal, am, cols#80, bel=^G, cr=^M, cud1=^J, ind=^J
     ''}
@@ -240,7 +243,7 @@ rec {
     exec poweroff -f
   '';
 
-  initrd = initrdPath: makeInitrd {
+  initrd = initrdPath: pkgs.makeInitrd {
     contents = [
       { object = stage1;
         symlink = "/init"; }
@@ -250,8 +253,8 @@ rec {
   mkSquashFs = settings: name: contents: stdenv.mkDerivation {
     __structuredAttrs = true;
     name = "squashfs-${name}.img";
-    nativeBuildInputs = [ squashfsTools ];
-    closureInfo = closureInfo { rootPaths = contents; };
+    nativeBuildInputs = with pkgs; [ squashfsTools ];
+    closureInfo = pkgs.closureInfo { rootPaths = contents; };
     unsafeDiscardReferences.out = true;
     buildCommand = ''
       mksquashfs $(< "$closureInfo"/store-paths) "$out" \
@@ -293,7 +296,7 @@ rec {
 
         src = (writeShellScript "${name}-run" ''
           set -e
-          PATH=${makeBinPath [ coreutils ]}
+          PATH=${makeBinPath [ pkgs.coreutils ]}
           job=$(mktemp -d)
           ${run'}/bin/run-qemu "$job" "$@"
           rm -rf "$job"
@@ -304,9 +307,9 @@ rec {
             printf '%s\n' "$result"
             if [[ "$result" != "$expected" ]]; then
               echo expected:
-              ${xxd}/bin/xxd <<< "$expected"
+              ${getExe pkgs.xxd} <<< "$expected"
               echo got:
-              ${xxd}/bin/xxd <<< "$result"
+              ${getExe pkgs.xxd} <<< "$result"
               exit 1
             fi
           '';
@@ -333,7 +336,7 @@ rec {
 
         closureItems = [
           self self.src run'
-          bashInteractive glibcLocalesUtf8
+          pkgs.bashInteractive pkgs.glibcLocalesUtf8
         ];
 
         buildCommand = ''
@@ -345,7 +348,7 @@ rec {
             echo '  /proc/** r,'
             echo '  /sys/devices/system/** r,'
 
-            closure=${closureInfo { rootPaths = closureItems; }}
+            closure=${pkgs.closureInfo { rootPaths = closureItems; }}
             while read -r path; do
               if [ -f "$path" ]; then
                 echo "  $path mkrix,"
@@ -381,17 +384,17 @@ rec {
 
   suspensionWriteCommand =
     if suspensionUseCompression
-    then "${getExe lz4} -3 --favor-decSpeed -"
+    then "${getExe pkgs.lz4} -3 --favor-decSpeed -"
     else "cat >";
 
   suspensionReadCommand =
     if suspensionUseCompression
-    then "${getExe lz4} -dc --favor-decSpeed"
+    then "${getExe pkgs.lz4} -dc --favor-decSpeed"
     else "cat ";
 
   run = args@{ name, initrdPath, storeDrives, mem, desc, ... }: writeShellScriptBin "run-qemu" ''
     # ${name}
-    export PATH=${makeBinPath [ coreutils ]}
+    export PATH=${makeBinPath [ pkgs.coreutils ]}
     job="$1"
     shift
     mkfifo "$job"/control.{in,out}
@@ -408,7 +411,7 @@ rec {
       ${commonQemuOptions} \
       -monitor none \
       ${qemuDriveOptions (builtins.attrValues storeDrives)} \
-      -incoming "exec:${suspensionReadCommand} ${suspension args}" | ${dos2unix}/bin/dos2unix -f | head -c "$max_output"
+      -incoming "exec:${suspensionReadCommand} ${suspension args}" | ${pkgs.dos2unix}/bin/dos2unix -f | head -c "$max_output"
   '' // args;
   # ^ qemu incorrectly does crlf conversion, check in the future if still necessary
 
@@ -429,7 +432,7 @@ rec {
       job=$PWD/job
       mkfifo job/control.{in,out} job/qmp.{in,out}
 
-      ${jq}/bin/jq -cn --unbuffered '
+      ${getExe pkgs.jq} -cn --unbuffered '
         {execute: "qmp_capabilities"},
         (limit(1; inputs | select(.event == "VSERPORT_CHANGE" and .data.id == "control" and .data.open)) |
         {execute: "migrate", arguments: {uri: "exec:\($ENV.migrationCommand)"}})
